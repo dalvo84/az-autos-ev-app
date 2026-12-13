@@ -478,6 +478,14 @@ def generate_certificate(data: dict, output_path: str) -> str:
         charge_ac = 11
         charge_dc = 50
 
+    is_phev = bool(data.get("is_phev"))
+    range_label = "WLTP Electric Range (new)" if is_phev else "WLTP Range (new)"
+    try:
+        has_dc = float(charge_dc) > 0
+    except (TypeError, ValueError):
+        has_dc = True
+    charge_rate_text = f"Charge Rate: {charge_ac} kW AC / {charge_dc} kW DC" if has_dc else f"Charge Rate: {charge_ac} kW AC (no DC rapid charging)"
+
     # Range calculations
     range_best = round(wltp_range * (soh / 100) * 0.95)
     range_typical = round(wltp_range * (soh / 100) * 0.85)
@@ -659,8 +667,8 @@ def generate_certificate(data: dict, output_path: str) -> str:
     c.setFillColor(TEXT_GREY)
     c.drawString(info_x, baseline + 42, f"Gross Capacity: {battery_gross} kWh")
     c.drawString(info_x, baseline + 28, f"Usable Capacity: {battery_usable} kWh")
-    c.drawString(info_x, baseline + 14, f"WLTP Range (new): {wltp_range} miles")
-    c.drawString(info_x, baseline, f"Charge Rate: {charge_ac} kW AC / {charge_dc} kW DC")
+    c.drawString(info_x, baseline + 14, f"{range_label}: {wltp_range} miles")
+    c.drawString(info_x, baseline, charge_rate_text)
     c.restoreState()
 
     # Bosch badge — right side, bottom-aligned, 2x size
@@ -796,7 +804,7 @@ def generate_certificate(data: dict, output_path: str) -> str:
     c.saveState()
     c.setFont("Helvetica-Bold", 9)
     c.setFillColor(DARK_CHARCOAL)
-    c.drawString(MARGIN + BOX_PAD, y - 14, "Range Estimates (Miles)")
+    c.drawString(MARGIN + BOX_PAD, y - 14, "Electric Range Estimates (Miles)" if is_phev else "Range Estimates (Miles)")
     c.restoreState()
 
     col_x = [MARGIN + BOX_PAD, MARGIN + 160, MARGIN + 280, MARGIN + 400]
@@ -862,7 +870,7 @@ def generate_certificate(data: dict, output_path: str) -> str:
         c.setFont("Helvetica", 7)
         c.setFillColor(TEXT_GREY)
         c.drawString(ax + BOX_PAD, ay + gc_h - 30, f"AC: {ac_connector} — {charge_ac} kW")
-        c.drawString(ax + BOX_PAD, ay + gc_h - 44, f"DC: {dc_connector} — {charge_dc} kW")
+        c.drawString(ax + BOX_PAD, ay + gc_h - 44, f"DC: {dc_connector} — {charge_dc} kW" if has_dc else "DC: Not supported")
         c.setFont("Helvetica", 6.5)
         c.drawString(ax + BOX_PAD, ay + gc_h - 60, f"AC connector: {ac_connector}")
         c.drawString(ax + BOX_PAD, ay + gc_h - 72, f"DC connector: {dc_connector}")
@@ -1121,7 +1129,8 @@ def generate_certificate(data: dict, output_path: str) -> str:
     insight_paras = [
         "Range estimates are provided for three driving scenarios reflecting the most common and the highest/lowest range you can expect.",
         "These figures are estimates and subject to variability. Factors like driving mode, climate control, and driving style will affect the range achieved on a full charge.",
-        f"The WLTP combined range for this car is {wltp_range} miles when new.",
+        (f"This is a plug-in hybrid. The WLTP electric-only range is {wltp_range} miles when new; the petrol engine covers longer journeys."
+         if is_phev else f"The WLTP combined range for this car is {wltp_range} miles when new."),
     ]
     iy = y - 26
     c.saveState()

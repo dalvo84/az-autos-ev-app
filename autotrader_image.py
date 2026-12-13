@@ -456,7 +456,8 @@ def generate_autotrader_image(data: dict, output_path: str):
     if battery_usable != "N/A":
         info_lines.append(f"Usable Capacity: {battery_usable} kWh")
     if wltp_range:
-        info_lines.append(f"WLTP Range (new): {wltp_range} miles")
+        range_label = "WLTP Electric Range (new)" if data.get("is_phev") else "WLTP Range (new)"
+        info_lines.append(f"{range_label}: {wltp_range} miles")
     if ac_charge != "N/A" and dc_charge != "N/A":
         info_lines.append(f"Charge Rate: {ac_charge} kW AC / {dc_charge} kW DC")
     elif ac_charge != "N/A":
@@ -644,7 +645,7 @@ def generate_autotrader_image(data: dict, output_path: str):
     c.saveState()
     c.setFont("Helvetica-Bold", 13)
     c.setFillColor(DARK_CHARCOAL)
-    c.drawString(right_x + BOX_PAD, y - 18, "Range Estimates (Miles)")
+    c.drawString(right_x + BOX_PAD, y - 18, "Electric Range Estimates (Miles)" if data.get("is_phev") else "Range Estimates (Miles)")
     c.restoreState()
 
     # Table header — column positions, scaled up fonts
@@ -765,7 +766,10 @@ def generate_autotrader_image(data: dict, output_path: str):
     ac_connector = data.get("ac_connector", "Not available")
     dc_connector = data.get("dc_connector", "Not available")
     if ac_connector != "Not available" or dc_connector != "Not available":
-        charging_text = f"AC: {ac_connector} — {ac_charge} kW  |  DC: {dc_connector} — {dc_charge} kW"
+        if dc_charge == "N/A" or dc_connector in ("None", "Not available"):
+            charging_text = f"AC: {ac_connector} — {ac_charge} kW  |  DC: Not supported"
+        else:
+            charging_text = f"AC: {ac_connector} — {ac_charge} kW  |  DC: {dc_connector} — {dc_charge} kW"
         c.saveState()
         c.setFont("Helvetica-Bold", 10)
         charging_badge_w = c.stringWidth(charging_text, "Helvetica-Bold", 10) + 20
