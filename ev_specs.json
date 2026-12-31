@@ -545,6 +545,32 @@
     "dc_connector": "CCS",
     "charge_port_location": "Rear Right"
   },
+  "BMW i3s 42kWh": {
+    "battery_gross_kwh": 42.2,
+    "battery_usable_kwh": 37.9,
+    "wltp_range_miles": 177,
+    "warranty_years": 8,
+    "warranty_miles": 100000,
+    "warranty_soh_threshold": 70,
+    "ac_charge_kw": 11,
+    "dc_charge_kw": 50,
+    "ac_connector": "Type 2",
+    "dc_connector": "CCS",
+    "charge_port_location": "Rear Right"
+  },
+  "BMW i3s 33kWh": {
+    "battery_gross_kwh": 33.2,
+    "battery_usable_kwh": 27.2,
+    "wltp_range_miles": 152,
+    "warranty_years": 8,
+    "warranty_miles": 100000,
+    "warranty_soh_threshold": 70,
+    "ac_charge_kw": 11,
+    "dc_charge_kw": 50,
+    "ac_connector": "Type 2",
+    "dc_connector": "CCS",
+    "charge_port_location": "Rear Right"
+  },
   "BMW i4 eDrive40": {
     "battery_gross_kwh": 83.9,
     "battery_usable_kwh": 80.7,

@@ -148,6 +148,11 @@ def match_ev_spec(make: str, model: str, specs: dict) -> list:
     if not make.strip() or not model.strip():
         return []
 
+    # The i3s is often listed as "i3 S" or "i3 135kW S 42kWh"
+    if re.search(r"\bi3\b.*\bs\b", combined):
+        combined = re.sub(r"\bs\b", "", combined.replace("i3", "i3s", 1))
+        combined = " ".join(combined.split())
+
     scored = []
     for key in specs:
         key_lower = key.lower()
@@ -161,6 +166,9 @@ def match_ev_spec(make: str, model: str, specs: dict) -> list:
         if key_lower in combined or combined in key_lower:
             # Score by length of overlap — longer key = more specific match
             score = len(key_lower) + 100
+            # A match that ends mid-word ("i3" in "i3s") is still offered, but listed last
+            if key_lower not in combined and f" {combined} " not in f" {key_lower} ":
+                score = 1
             scored.append((key, score))
             continue
 
@@ -405,6 +413,23 @@ BEV_DEFAULT_SPEC = {
     "dc_connector": "CCS",
     "charge_port_location": "Not available",
 }
+
+
+def battery_size_problems(gross: float, usable: float, wltp_range: float, is_phev: bool = False) -> list:
+    """Reasons the battery figures look wrong. Catches motor power (kW) entered or
+    looked up as battery size (kWh), e.g. a BMW i3s shown as 135 kWh instead of 42.2."""
+    problems = []
+    low, high = (4, 60) if is_phev else (14, 120)
+    kind = "a plug-in hybrid" if is_phev else "an electric car"
+    if not low <= gross <= high:
+        problems.append(f"Gross capacity of {gross} kWh is outside the normal {low} to {high} kWh for {kind}.")
+    if usable > gross:
+        problems.append(f"Usable capacity ({usable} kWh) is higher than gross capacity ({gross} kWh).")
+    miles_per_kwh = wltp_range / usable if usable > 0 else 0
+    if not 1.8 <= miles_per_kwh <= 6.5:
+        problems.append(f"A {wltp_range} mile range from {usable} kWh is {miles_per_kwh:.1f} miles per kWh, "
+                        "outside the normal 1.8 to 6.5.")
+    return problems
 
 
 def format_dc(dc_kw) -> str:
@@ -741,8 +766,6 @@ if vehicle:
             dc_in = st.number_input("DC Charge Rate (kW, 0 = not supported)", min_value=0,
                                     value=int(final_spec["dc_charge_kw"] or 0), step=5,
                                     key=f"ovr_dc_{k}")
-        if usable > gross:
-            st.warning("Usable capacity is higher than gross — check the figures.")
         final_spec.update({
             "battery_gross_kwh": round(gross, 1),
             "battery_usable_kwh": round(usable, 1),
@@ -809,8 +832,23 @@ if vehicle:
 
     st.write("")
 
+    # Battery size check: applies to database, AI and typed figures alike
+    check_values = (final_spec["battery_gross_kwh"], final_spec["battery_usable_kwh"], wltp_range)
+    problems = battery_size_problems(*check_values, is_phev=is_phev)
+    figures_confirmed = True
+    if problems:
+        st.error("**Check the battery figures before issuing this certificate.**\n\n"
+                 + "\n".join(f"- {p}" for p in problems)
+                 + "\n\nBattery size is in kWh. Motor power is in kW and is a different figure. "
+                   "Tick the override box above to correct it.")
+        figures_confirmed = st.checkbox(
+            "I have checked these figures against the manufacturer's specification and they are correct",
+            key=f"confirm_{phev_key}_{check_values}",
+        )
+
     # Generate button
-    if st.button("Generate Certificate", type="primary", use_container_width=True):
+    if st.button("Generate Certificate", type="primary", use_container_width=True,
+                 disabled=not figures_confirmed):
         with st.spinner("Generating certificate..."):
             mileage_val = int(vehicle.get("mileage", 0) or 0)
             w_years = final_spec["warranty_years"]
