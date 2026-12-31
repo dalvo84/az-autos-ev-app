@@ -1187,9 +1187,10 @@ def generate_certificate(data: dict, output_path: str) -> str:
     # Page 3 sections: disclaimers, warranty info, about, cert bar
     # Pre-measure disclaimer height
     disclaimers = [
-        "This certificate is an independent assessment based on data obtained from the vehicle\u2019s "
-        "on-board diagnostic systems and published manufacturer specifications. It is not issued, "
-        "endorsed, or verified by the vehicle manufacturer.",
+        "This certificate is a dealer-issued assessment by AZ Autos, which may also be the seller of "
+        "the vehicle. It is based on data obtained from the vehicle\u2019s on-board diagnostic systems and "
+        "published manufacturer specifications. It is not issued, endorsed, or verified by the vehicle "
+        "manufacturer.",
         "The State of Health (SoH) reading represents the battery\u2019s condition at the time of testing "
         "only. Battery performance can change over time due to usage patterns, charging habits, "
         "temperature exposure, and other environmental factors.",
